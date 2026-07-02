@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>马上刷 - 选择题刷题助手</title>
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; background: #e8f4fd; height: 100vh; display: flex; }
+:root { --primary: #42a5f5; --primary-dark: #1e88e5; --primary-light: #bbdefb; --bg: #e8f4fd; --card: #fff; --text: #263238; --text-secondary: #607d8b; --border: #dce8f0; --correct: #4caf50; --wrong: #ef5350; --shadow: 0 2px 12px rgba(0,0,0,0.06); }
+.sidebar { width: 260px; background: #fff; display: flex; flex-direction: column; box-shadow: 2px 0 16px rgba(0,0,0,0.04); z-index: 10; }
+.sidebar-header { padding: 24px 20px 16px; border-bottom: 1px solid var(--border); }
+.sidebar-header .logo { font-size: 22px; font-weight: 700; color: var(--primary-dark); display: flex; align-items: center; gap: 8px; }
+.sidebar-header .logo .icon { width: 32px; height: 32px; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 16px; }
+.sidebar-nav { flex: 1; overflow-y: auto; padding: 12px; }
+.nav-section { margin-bottom: 16px; }
+.nav-section-title { font-size: 11px; text-transform: uppercase; color: var(--text-secondary); padding: 8px 8px 6px; letter-spacing: 0.5px; font-weight: 600; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; color: var(--text); transition: all 0.15s; margin-bottom: 2px; }
+.nav-item:hover { background: var(--primary-light); color: var(--primary-dark); }
+.nav-item.active { background: var(--primary-light); color: var(--primary-dark); font-weight: 600; }
+.nav-item .badge { margin-left: auto; background: var(--wrong); color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+.nav-item .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+.sidebar-footer { padding: 12px; border-top: 1px solid var(--border); }
+.btn { padding: 10px 18px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.15s; font-family: inherit; }
+.btn-primary { background: var(--primary); color: #fff; width: 100%; }
+.btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(66,165,245,0.3); }
+.btn-outline { background: #fff; color: var(--primary); border: 1.5px solid var(--primary); }
+.btn-outline:hover { background: var(--primary-light); }
+.btn-sm { padding: 6px 14px; font-size: 13px; }
+.btn-danger { background: #fff; color: var(--wrong); border: 1.5px solid var(--wrong); }
+.btn-danger:hover { background: #ffebee; }
+.btn-success { background: var(--correct); color: #fff; }
+.btn-success:hover { opacity: 0.9; }
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.main-header { padding: 20px 32px; background: #fff; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.main-header h2 { font-size: 18px; color: var(--text); font-weight: 600; }
+.main-content { flex: 1; overflow-y: auto; padding: 24px 32px; }
+.card { background: #fff; border-radius: 12px; padding: 24px; box-shadow: var(--shadow); margin-bottom: 16px; }
+.welcome { text-align: center; padding: 60px 20px; }
+.welcome .welcome-icon { font-size: 64px; margin-bottom: 16px; }
+.welcome h3 { font-size: 22px; color: var(--text); margin-bottom: 8px; }
+.welcome p { color: var(--text-secondary); font-size: 14px; margin-bottom: 24px; line-height: 1.6; }
+.import-tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 2px solid var(--border); }
+.import-tab { padding: 10px 20px; cursor: pointer; font-size: 14px; color: var(--text-secondary); border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.15s; }
+.import-tab.active { color: var(--primary-dark); border-bottom-color: var(--primary); font-weight: 600; }
+.import-tab:hover { color: var(--primary-dark); }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+textarea { width: 100%; min-height: 200px; border: 1.5px solid var(--border); border-radius: 8px; padding: 14px; font-family: "Consolas", "Microsoft YaHei", monospace; font-size: 13px; resize: vertical; color: var(--text); background: #fafbfc; }
+textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(66,165,245,0.1); }
+input[type="text"] { width: 100%; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 14px; font-family: inherit; }
+input[type="text"]:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(66,165,245,0.1); }
+.upload-zone { border: 2px dashed var(--border); border-radius: 12px; padding: 40px; text-align: center; cursor: pointer; transition: all 0.2s; color: var(--text-secondary); }
+.upload-zone:hover { border-color: var(--primary); background: #f5faff; }
+.upload-zone .upload-icon { font-size: 40px; margin-bottom: 8px; }
+.question-card { }
+.question-number { font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; font-weight: 600; }
+.question-type-badge { display: inline-block; font-size: 11px; padding: 2px 10px; border-radius: 12px; font-weight: 600; margin-left: 8px; }
+.question-type-badge.single { background: #e3f2fd; color: #1565c0; }
+.question-type-badge.multiple { background: #f3e5f5; color: #7b1fa2; }
+.question-text { font-size: 16px; line-height: 1.7; margin-bottom: 20px; color: var(--text); }
+.option-list { display: flex; flex-direction: column; gap: 8px; }
+.option-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 1.5px solid var(--border); border-radius: 10px; cursor: pointer; transition: all 0.15s; font-size: 14px; }
+.option-item:hover { border-color: var(--primary); background: #f5faff; }
+.option-item.selected { border-color: var(--primary); background: var(--primary-light); }
+.option-item.correct { border-color: var(--correct); background: #e8f5e9; }
+.option-item.wrong { border-color: var(--wrong); background: #ffebee; }
+.option-item.correct-show { border-color: var(--correct); background: #e8f5e9; }
+.option-label { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0; border: 2px solid var(--border); transition: all 0.15s; }
+.option-item.selected .option-label { background: var(--primary); color: #fff; border-color: var(--primary); }
+.option-item.correct .option-label { background: var(--correct); color: #fff; border-color: var(--correct); }
+.option-item.wrong .option-label { background: var(--wrong); color: #fff; border-color: var(--wrong); }
+.option-item.correct-show .option-label { background: var(--correct); color: #fff; border-color: var(--correct); }
+.feedback { margin-top: 16px; padding: 14px 18px; border-radius: 10px; font-size: 14px; font-weight: 500; display: none; }
+.feedback.show { display: block; }
+.feedback.correct-fb { background: #e8f5e9; color: #2e7d32; }
+.feedback.wrong-fb { background: #ffebee; color: #c62828; }
+.progress-bar-outer { height: 6px; background: var(--border); border-radius: 3px; margin-top: 16px; overflow: hidden; }
+.progress-bar-inner { height: 100%; background: var(--primary); border-radius: 3px; transition: width 0.3s; }
+.question-actions { display: flex; gap: 12px; margin-top: 20px; align-items: center; }
+.spacer { flex: 1; }
+.stats-row { display: flex; gap: 24px; margin-top: 16px; }
+.stat-item { text-align: center; }
+.stat-value { font-size: 28px; font-weight: 700; color: var(--primary-dark); }
+.stat-label { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+.bank-list { display: flex; flex-direction: column; gap: 8px; }
+.bank-item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1.5px solid var(--border); border-radius: 10px; cursor: pointer; transition: all 0.15s; }
+.bank-item:hover { border-color: var(--primary); box-shadow: var(--shadow); }
+.bank-item .bank-info { flex: 1; }
+.bank-item .bank-name { font-weight: 600; color: var(--text); font-size: 14px; }
+.bank-item .bank-meta { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+.bank-item .bank-actions { display: flex; gap: 8px; }
+.wrong-item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1.5px solid var(--border); border-radius: 10px; margin-bottom: 8px; }
+.wrong-item .wrong-info { flex: 1; }
+.wrong-item .wrong-question { font-size: 14px; color: var(--text); font-weight: 500; }
+.wrong-item .wrong-source { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+.toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); background: var(--text); color: #fff; padding: 12px 24px; border-radius: 8px; font-size: 14px; z-index: 999; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+.toast.show { opacity: 1; }
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.3); z-index: 100; align-items: center; justify-content: center; }
+.modal-overlay.show { display: flex; }
+.modal { background: #fff; border-radius: 16px; padding: 28px; width: 440px; max-width: 90vw; box-shadow: 0 20px 60px rgba(0,0,0,0.15); }
+.modal h3 { font-size: 18px; margin-bottom: 16px; color: var(--text); }
+.modal-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px; }
+.manual-form { display: flex; flex-direction: column; gap: 12px; }
+.manual-form label { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.option-row { display: flex; gap: 8px; align-items: center; }
+.option-row input { flex: 1; }
+.empty-state { text-align: center; padding: 40px; color: var(--text-secondary); }
+.empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #c8d6e5; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #a0b4c8; }
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#42a5f5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="马上刷">
+<link rel="apple-touch-icon" id="appleTouchIcon">
+</style>
+</head>
+<body>
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+<!-- 新建题库弹窗 -->
+<div class="modal-overlay" id="modalNewBank">
+  <div class="modal"><h3>📚 新建题库</h3>
+    <input type="text" id="inputBankName" placeholder="输入题库名称，如：公考行测第一章">
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('modalNewBank')">取消</button>
+      <button class="btn btn-primary" onclick="createBank()" style="width:auto">创建</button>
+    </div></div></div>
+<!-- 确认弹窗 -->
+<div class="modal-overlay" id="modalConfirm">
+  <div class="modal"><h3 id="modalConfirmTitle">确认操作</h3>
+    <p id="modalConfirmMsg" style="color:var(--text-secondary);font-size:14px;"></p>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('modalConfirm')">取消</button>
+      <button class="btn btn-danger" id="btnConfirmOk">确认删除</button>
+    </div></div></div>
+<!-- 侧边栏 -->
+<div class="sidebar">
+  <div class="sidebar-header"><div class="logo"><div class="icon">📝</div>马上刷</div></div>
+  <div class="sidebar-nav">
+    <div class="nav-section"><div class="nav-section-title">题库</div><div id="bankNavList"></div></div>
+    <div class="nav-section"><div class="nav-section-title">错题</div>
+      <div class="nav-item" id="navWrongBook" onclick="showWrongBook()"><span class="nav-icon">📕</span> 错题本<span class="badge" id="wrongCountBadge" style="display:none">0</span></div></div></div>
+  <div class="sidebar-footer"><button class="btn btn-primary" onclick="showModal('modalNewBank')">+ 新建题库</button></div></div>
+<!-- 主区域 -->
+<div class="main">
+  <div class="main-header"><h2 id="mainTitle">👋 欢迎使用马上刷</h2></div>
+  <div class="main-content" id="mainContent"></div></div>
+<script>
+'use strict';
+var STORAGE_KEY = 'mashangshua_data';
+function loadData() { try { var raw = localStorage.getItem(STORAGE_KEY); if (raw) { var d = JSON.parse(raw); if (d.banks && d.wrongBook) return d; } } catch(e) {} return { banks: [], wrongBook: [] }; }
+function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); }
+var appData = loadData();
+var currentView = 'welcome';
+var currentBankId = null;
+var currentQuestionIndex = 0;
+var quizSubmitted = false;
+var quizStats = { total: 0, correct: 0, wrong: 0 };
+var quizDone = false;
+var lastSelectedOptions = [];
+function genId() { return 'id_' + Date.now() + '_' + Math.random().toString(36).slice(2,8); }
+function toast(msg) { var el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show'); setTimeout(function(){ el.classList.remove('show'); }, 2000); }
+function showModal(id) { document.getElementById(id).classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+function escHtml(s) { var div = document.createElement('div'); div.textContent = s; return div.innerHTML; }
+function parseQuestions(text) {
+  var questions = [];
+  var blocks = text.split(/\n(?=\d+[.\u3001\)\u3011\uFF0E\s]|\u7B2C\d+\u9898)/);
+  for (var bi = 0; bi < blocks.length; bi++) {
+    var block = blocks[bi];
+    var lines = block.trim().split(/\n/).map(function(l){ return l.trim(); }).filter(function(l){ return l; });
+    if (lines.length < 3) continue;
+    var stemMatch = lines[0].match(/^(?:\d+[.\u3001\)\u3011\uFF0E\s]|\u7B2C\d+\u9898[.\u3001\s]?)\s*(.*)/);
+    if (!stemMatch) continue;
+    var stem = stemMatch[1];
+    var options = [];
+    var answerText = '';
+    for (var i = 1; i < lines.length; i++) {
+      var line = lines[i];
+      var optMatch = line.match(/^\s*[\(\uff08\[]?([A-H])[\)\uff09\]\u3011]?[.\u3001\uFF0E\uFF1A:\s]\s*(.*)/);
+      if (optMatch) { options.push({ label: optMatch[1], text: optMatch[2] }); }
+      else {
+        var ansMatch = line.match(/(?:\u7B54\u6848|\u6B63\u786E\u7B54\u6848|\u53C2\u8003\u7B54\u6848|\u6B63\u786E\u9009\u9879|\u6807\u51C6\u7B54\u6848)[\uFF1A:]\s*([A-Ha-h,\uFF0C\s\u3001]+)/) || line.match(/[\u3010\[]\u7B54\u6848[\u3011\]]\s*([A-Ha-h,\uFF0C\s\u3001]+)/);
+        if (ansMatch) { answerText = ansMatch[1].toUpperCase().replace(/[,\uFF0C\s\u3001]+/g, ''); }
+      }
+    }
+    if (!stem || options.length < 2 || !answerText) continue;
+    var answerLetters = answerText.split('').sort().join('');
+    var type = answerLetters.length > 1 ? 'multiple' : 'single';
+    questions.push({
+      id: genId(), text: stem, options: options, answer: answerLetters, type: type });
+  }
+  return questions;
+}
+function setActiveNav(bankId) { document.querySelectorAll('.nav-item.bank-nav').forEach(function(el){ el.classList.remove('active'); }); document.getElementById('navWrongBook').classList.remove('active'); if (bankId) { var el = document.querySelector('[data-bank-id="' + bankId + '"]'); if (el) el.classList.add('active'); } }
+function setActiveWrongNav() { document.querySelectorAll('.nav-item.bank-nav').forEach(function(el){ el.classList.remove('active'); }); document.getElementById('navWrongBook').classList.add('active'); }
+function renderBankNav() {
+  var container = document.getElementById('bankNavList');
+  if (appData.banks.length === 0) { container.innerHTML = '<div style="padding:8px;color:var(--text-secondary);font-size:13px;">还没有题库，点击下方按钮创建</div>'; }
+  else { container.innerHTML = appData.banks.map(function(b){ return '<div class="nav-item bank-nav" data-bank-id="' + b.id + '" onclick="showBank(\'' + b.id + '\')"><span class="nav-icon">📋</span> ' + escHtml(b.name) + ' <span style="font-size:11px;color:var(--text-secondary);margin-left:auto;">' + b.questions.length + '题</span></div>'; }).join(''); }
+  var badge = document.getElementById('wrongCountBadge');
+  if (appData.wrongBook.length > 0) { badge.style.display = 'inline'; badge.textContent = appData.wrongBook.length; }
+  else { badge.style.display = 'none'; }
+}
+function showWelcome() {
+  currentView = 'welcome'; currentBankId = null; setActiveNav(null);
+  document.getElementById('mainTitle').textContent = '👋 欢迎使用马上刷';
+  document.getElementById('mainContent').innerHTML = '<div class="card"><div class="welcome"><div class="welcome-icon">📝</div><div onclick="pwaInstall()" style="cursor:pointer;background:linear-gradient(135deg,#42a5f5,#1e88e5);color:#fff;padding:12px 20px;border-radius:10px;margin-bottom:14px;display:inline-block;font-size:15px;font-weight:600;box-shadow:0 4px 12px rgba(66,165,245,0.35);" id="pwaInstallBtn">📲 点击安装到桌面 / 手机</div><h3>开始你的刷题之旅</h3><p>支持粘贴文本或上传 Word 文档导入题目<br>逐题练习，自动判断对错，错题自动收集</p><button class="btn btn-primary" style="width:auto;display:inline-flex;align-items:center;gap:8px;padding:12px 28px;font-size:15px;" onclick="showModal(\'modalNewBank\')">📚 创建第一个题库</button></div></div>';
+}
+function showBank(bankId) {
+  var bank = appData.banks.find(function(b){ return b.id === bankId; });
+  if (!bank) { showWelcome(); return; }
+  currentView = 'bank'; currentBankId = bankId; setActiveNav(bankId);
+  if (bank.questions.length === 0) {
+    document.getElementById('mainTitle').textContent = '📋 ' + bank.name;
+    document.getElementById('mainContent').innerHTML = '<div class="card"><div class="empty-state"><div class="empty-icon">📭</div><p>这个题库还没有题目，快来导入吧</p><div style="display:flex;gap:12px;justify-content:center;margin-top:12px;"><button class="btn btn-primary" onclick="showImport()">📥 导入题目</button><button class="btn btn-danger btn-sm" onclick="confirmDeleteBank(\'' + bankId + '\')">🗑 删除题库</button></div></div></div>';
+    return;
+  }
+  currentQuestionIndex = 0; quizSubmitted = false; quizDone = false;
+  quizStats = { total: bank.questions.length, correct: 0, wrong: 0 }; lastSelectedOptions = [];
+  document.getElementById('mainTitle').textContent = '📋 ' + bank.name;
+  var editLink = document.createElement('a');
+  editLink.href = 'javascript:void(0)';
+  editLink.textContent = '📝 编辑题库';
+  editLink.style.cssText = 'font-size:13px;font-weight:400;color:var(--primary);text-decoration:none;margin-left:12px;';
+  editLink.onclick = function(){ showEditBank(bankId); };
+  document.getElementById('mainTitle').appendChild(editLink);
+  renderQuizQuestion();
+}
+function showImport() {
+  if (!currentBankId) return;
+  var bank = appData.banks.find(function(b){ return b.id === currentBankId; });
+  document.getElementById('mainTitle').textContent = '📥 导入题目 - ' + (bank ? bank.name : '');
+  document.getElementById('mainContent').innerHTML =
+'<div class="card"><div class="import-tabs">'+
+'<div class="import-tab active" onclick="switchImportTab(\'paste\')">📋 粘贴文本</div>'+
+'<div class="import-tab" onclick="switchImportTab(\'upload\')">📄 上传Word</div>'+
+'<div class="import-tab" onclick="switchImportTab(\'manual\')">✏️ 手动录入</div></div>'+
+'<div class="tab-content active" id="tabPaste">'+
+'<p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px;">支持多种题号格式：1. 1、 1) 第1题 · 选项格式：A. A) (A) 【A】 · 答案格式：答案： 正确答案： 参考答案： 【答案】</p>'+
+'<textarea id="inputPasteText" placeholder="粘贴题目到这里，例如：\n1. 以下哪个是中国的首都？\nA. 上海\nB. 北京\nC. 广州\nD. 深圳\n答案：B\n\n2. 以下哪些是哺乳动物？（多选）\nA. 鲸鱼\nB. 鲨鱼\nC. 蝙蝠\nD. 海豚\n答案：A、C、D\n\n3）地球绕太阳公转一周大约是？\n(A) 一天\n(B) 一个月\n(C) 一年\n(D) 十年\n正确答案：C"></textarea>'+
+'<div style="margin-top:12px;"><button class="btn btn-primary" onclick="importFromPaste(\'' + currentBankId + '\')">📥 解析并导入</button></div></div>'+
+'<div class="tab-content" id="tabUpload">'+
+'<div class="upload-zone" onclick="document.getElementById(\'inputWordFile\').click()"><div class="upload-icon">📄</div><p>点击此处选择 Word 文档（.docx）</p><p style="font-size:12px;color:var(--text-secondary);">文档中题目格式需与粘贴格式一致</p></div>'+
+'<input type="file" id="inputWordFile" accept=".docx" style="display:none" onchange="importFromWord(\'' + currentBankId + '\')">'+
+'<div id="wordStatus" style="margin-top:8px;font-size:13px;color:var(--text-secondary);"></div></div>'+
+'<div class="tab-content" id="tabManual"><div class="manual-form">'+
+'<label>题目类型</label><select id="manualType" style="padding:8px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;"><option value="single">单选题</option><option value="multiple">多选题</option></select>'+
+'<label>题目内容</label><input type="text" id="manualStem" placeholder="输入题目内容">'+
+'<label>选项</label><div id="manualOptions">'+
+'<div class="option-row"><span style="width:28px;font-weight:700;">A</span><input type="text" placeholder="选项A内容"></div>'+
+'<div class="option-row"><span style="width:28px;font-weight:700;">B</span><input type="text" placeholder="选项B内容"></div>'+
+'<div class="option-row"><span style="width:28px;font-weight:700;">C</span><input type="text" placeholder="选项C内容"></div>'+
+'<div class="option-row"><span style="width:28px;font-weight:700;">D</span><input type="text" placeholder="选项D内容"></div></div>'+
+'<button class="btn btn-outline btn-sm" style="width:auto;" onclick="addManualOption()">+ 添加选项</button>'+
+'<label>正确答案（如：B 或 ACD）</label><input type="text" id="manualAnswer" placeholder="输入正确答案，如 B 或 ACD">'+
+'<button class="btn btn-primary" onclick="addManualQuestion(\'' + currentBankId + '\')">📝 添加题目</button></div>'+
+'<div id="manualResult" style="margin-top:8px;font-size:13px;color:var(--primary-dark);font-weight:500;"></div></div></div>';
+}
+function switchImportTab(tab) {
+  document.querySelectorAll('.import-tab').forEach(function(t){ t.classList.remove('active'); });
+  document.querySelectorAll('.tab-content').forEach(function(t){ t.classList.remove('active'); });
+  var tabMap = { paste: 'tabPaste', upload: 'tabUpload', manual: 'tabManual' };
+  document.getElementById(tabMap[tab]).classList.add('active');
+  event.target.classList.add('active');
+}
+function importFromPaste(bankId) {
+  var text = document.getElementById('inputPasteText').value.trim();
+  if (!text) { toast('请先粘贴题目内容'); return; }
+  var questions = parseQuestions(text);
+  if (questions.length === 0) { toast('未能识别出题目，请检查格式'); return; }
+  var bank = appData.banks.find(function(b){ return b.id === bankId; });
+  bank.questions = bank.questions.concat(questions);
+  saveData(); toast('成功导入 ' + questions.length + ' 道题目！'); renderBankNav(); showBank(bankId);
+}
+function importFromWord(bankId) {
+  var fileInput = document.getElementById('inputWordFile');
+  var statusEl = document.getElementById('wordStatus');
+  if (!fileInput.files || !fileInput.files[0]) return;
+  statusEl.textContent = '正在解析文档...';
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    mammoth.extractRawText({ arrayBuffer: e.target.result }).then(function(result) {
+      var questions = parseQuestions(result.value);
+      if (questions.length === 0) { statusEl.textContent = '❌ 未能从文档中识别出题目，请检查格式'; return; }
+      var bank = appData.banks.find(function(b){ return b.id === bankId; });
+      bank.questions = bank.questions.concat(questions);
+      saveData(); statusEl.textContent = '✅ 成功导入 ' + questions.length + ' 道题目！';
+      toast('成功导入 ' + questions.length + ' 道题目！'); renderBankNav(); fileInput.value = '';
+      setTimeout(function(){ showBank(bankId); }, 500);
+    }).catch(function(err) { statusEl.textContent = '❌ 解析失败：' + err.message; });
+  };
+  reader.readAsArrayBuffer(fileInput.files[0]);
+}
+function addManualOption() {
+  var container = document.getElementById('manualOptions');
+  var labels = 'ABCDEFGH'; var idx = container.children.length;
+  if (idx >= 8) { toast('最多支持8个选项'); return; }
+  var div = document.createElement('div'); div.className = 'option-row';
+  div.innerHTML = '<span style="width:28px;font-weight:700;">' + labels[idx] + '</span><input type="text" placeholder="选项' + labels[idx] + '内容">';
+  container.appendChild(div);
+}
+function addManualQuestion(bankId) {
+  var type = document.getElementById('manualType').value;
+  var stem = document.getElementById('manualStem').value.trim();
+  var answerRaw = document.getElementById('manualAnswer').value.trim().toUpperCase().replace(/\s/g, '');
+  var optionInputs = document.querySelectorAll('#manualOptions input');
+  var labels = 'ABCDEFGH'; var options = [];
+  optionInputs.forEach(function(inp, i){ var text = inp.value.trim(); if (text) options.push({ label: labels[i], text: text }); });
+  if (!stem) { toast('请输入题目内容'); return; }
+  if (options.length < 2) { toast('请至少填写两个选项'); return; }
+  if (!answerRaw) { toast('请输入正确答案'); return; }
+  var validLabels = options.map(function(o){ return o.label; });
+  for (var i = 0; i < answerRaw.length; i++) { if (validLabels.indexOf(answerRaw[i]) === -1) { toast('答案 "' + answerRaw[i] + '" 不在有效选项中'); return; } }
+  var answer = answerRaw.split('').sort().join('');
+  if (type === 'single' && answer.length > 1) { toast('单选题答案只能有一个字母'); return; }
+  var bank = appData.banks.find(function(b){ return b.id === bankId; });
+  bank.questions.push({ id: genId(), text: stem, options: options, answer: answer, type: answer.length > 1 ? 'multiple' : 'single' });
+  saveData();
+  document.getElementById('manualStem').value = '';
+  document.querySelectorAll('#manualOptions input').forEach(function(inp){ inp.value = ''; });
+  document.getElementById('manualAnswer').value = '';
+  document.getElementById('manualResult').textContent = '✅ 已添加 1 道题目（题库共 ' + bank.questions.length + ' 题）';
+  renderBankNav(); toast('题目已添加！');
+}
+function renderQuizQuestion() {
+  var bank = appData.banks.find(function(b){ return b.id === currentBankId; });
+  if (!bank) { showWelcome(); return; }
+  if (currentQuestionIndex >= bank.questions.length) { finishQuiz(); return; }
+  var q = bank.questions[currentQuestionIndex];
+  quizSubmitted = false; lastSelectedOptions = [];
+  var typeLabel = q.type === 'multiple' ? '多选题' : '单选题';
+  var typeClass = q.type === 'multiple' ? 'multiple' : 'single';
+  var hint = q.type === 'multiple' ? '（可多选，选择后点击提交）' : '（点击选项直接提交）';
+  var html = '<div class="card question-card"><div class="question-number">第 ' + (currentQuestionIndex + 1) + ' / ' + bank.questions.length + ' 题 <span class="question-type-badge ' + typeClass + '">' + typeLabel + '</span></div><div class="question-text">' + escHtml(q.text) + '</div><div class="option-list" id="optionList">';
+  q.options.forEach(function(opt){
+    html += '<div class="option-item" data-label="' + opt.label + '" onclick="selectOption(this, \'' + opt.label + '\')"><div class="option-label">' + opt.label + '</div><div>' + escHtml(opt.text) + '</div></div>';
+  });
+  html += '</div><div class="feedback" id="quizFeedback"></div><div class="question-actions">';
+  if (q.type === 'multiple') { html += '<button class="btn btn-primary" id="btnSubmitMulti" onclick="submitMultiple()" disabled>✅ 提交答案</button>'; }
+  html += '<span style="font-size:13px;color:var(--text-secondary);">' + hint + '</span><span class="spacer"></span><button class="btn btn-outline btn-sm" onclick="skipQuestion()">⏭ 跳过</button></div><div class="progress-bar-outer"><div class="progress-bar-inner" style="width:' + (currentQuestionIndex / bank.questions.length * 100) + '%"></div></div></div>';
+  document.getElementById('mainContent').innerHTML = html;
+}
+function selectOption(el, label) {
+  if (quizSubmitted) return;
+  var bank = appData.banks.find(function(b){ return b.id === currentBankId; });
+  if (!bank) return;
+  var q = bank.questions[currentQuestionIndex];
+  if (q.type === 'single') {
+    document.querySelectorAll('#optionList .option-item').forEach(function(o){ o.classList.remove('selected'); });
+    el.classList.add('selected'); lastSelectedOptions = [label];
+    setTimeout(function(){ judgeAnswer(); }, 300);
+  } else { el.classList.toggle('selected'); updateMultiSelectState(); }
+}
+function updateMultiSelectState() {
+  var selected = document.querySelectorAll('#optionList .option-item.selected');
+  lastSelectedOptions = Array.from(selected).map(function(el){ return el.dataset.label; });
+  var btn = document.getElementById('btnSubmitMulti'); if (btn) btn.disabled = lastSelectedOptions.length === 0;
+}
+function submitMultiple() { if (lastSelectedOptions.length === 0) return; judgeAnswer(); }
+function _getCurrentQuestions() {
+  if (currentBankId === '__wrongbook__' && appData._tempWrongBank) return appData._tempWrongBank.questions;
+  var bank = appData.banks.find(function(b){ return b.id === currentBankId; });
+  return bank ? bank.questions : [];
+}
+function _getCurrentBankName() {
+  if (currentBankId === '__wrongbook__') return '错题重刷';
+  var bank = appData.banks.find(function(b){ return b.id === currentBankId; });
+  return bank ? bank.name : '未知';
+}
+function judgeAnswer() {
+  if (quizSubmitted) return; quizSubmitted = true;
+  var questions = _getCurrentQuestions();
+  if (currentQuestionIndex >= questions.length) return;
+  var q = questions[currentQuestionIndex];
+  var userAnswer = lastSelectedOptions.sort().join('');
+  var isCorrect = userAnswer === q.answer;
+  if (isCorrect) quizStats.correct++; else quizStats.wrong++;
+  var feedbackEl = document.getElementById('quizFeedback');
+  if (isCorrect) { feedbackEl.className = 'feedback correct-fb show'; feedbackEl.textContent = '✅ 回答正确！'; }
+  else { feedbackEl.className = 'feedback wrong-fb show'; feedbackEl.textContent = '❌ 回答错误！正确答案是：' + q.answer.split('').join('、'); }
+  document.querySelectorAll('#optionList .option-item').forEach(function(optEl){
+    var label = optEl.dataset.label;
+    if (q.answer.indexOf(label) !== -1) optEl.classList.add('correct');
+    if (lastSelectedOptions.indexOf(label) !== -1 && q.answer.indexOf(label) === -1) optEl.classList.add('wrong');
+    optEl.style.pointerEvents = 'none';
+  });
+  var submitBtn = document.getElementById('btnSubmitMulti'); if (submitBtn) submitBtn.style.display = 'none';
+  var isWrongQuiz = (currentBankId === '__wrongbook__');
+  if (isWrongQuiz && isCorrect && q._wrongId) { appData.wrongBook = appData.wrongBook.filter(function(w){ return w.id !== q._wrongId; }); }
+  if (!isCorrect && !isWrongQuiz) addToWrongBook(q, _getCurrentBankName());
+  saveData();
+  var actionsEl = document.querySelector('.question-actions');
+  if (actionsEl) {
+    var nextBtn = document.createElement('button'); nextBtn.className = 'btn btn-primary';
+    nextBtn.textContent = currentQuestionIndex + 1 < questions.length ? '▶ 下一题' : '📊 查看成绩';
+    nextBtn.onclick = nextQuestion; actionsEl.appendChild(nextBtn);
+  }
+}
+function nextQuestion() {
+  var questions = _getCurrentQuestions();
+  currentQuestionIndex++;
+  if (currentQuestionIndex >= questions.length) finishQuiz(); else renderQuizQuestion();
+}
+function skipQuestion() {
+  if (quizSubmitted) return;
+  var questions = _getCurrentQuestions();
+  currentQuestionIndex++;
+  if (currentQuestionIndex >= questions.length) finishQuiz(); else renderQuizQuestion();
+}
+function finishQuiz() {
+  quizDone = true;
+  var bankName = _getCurrentBankName();
+  var total = quizStats.total, correct = quizStats.correct, wrong = quizStats.wrong;
+  var rate = total > 0 ? Math.round(correct / total * 100) : 0;
+  var isWrongQuiz = (currentBankId === '__wrongbook__');
+  document.getElementById('mainTitle').textContent = '📊 刷题完成 - ' + bankName;
+  var emoji = rate >= 80 ? '🎉' : (rate >= 60 ? '👍' : '💪');
+  var html = '<div class="card" style="text-align:center;"><div style="font-size:48px;margin-bottom:8px;">' + emoji + '</div><h3 style="margin-bottom:4px;">本轮刷题完成！</h3><p style="color:var(--text-secondary);margin-bottom:20px;">正确率 ' + rate + '%</p><div class="stats-row" style="justify-content:center;"><div class="stat-item"><div class="stat-value">' + total + '</div><div class="stat-label">总题数</div></div><div class="stat-item"><div class="stat-value" style="color:var(--correct);">' + correct + '</div><div class="stat-label">正确</div></div><div class="stat-item"><div class="stat-value" style="color:var(--wrong);">' + wrong + '</div><div class="stat-label">错误</div></div><div class="stat-item"><div class="stat-value" style="color:var(--primary-dark);">' + rate + '%</div><div class="stat-label">正确率</div></div></div><div style="margin-top:24px;display:flex;gap:12px;justify-content:center;">';
+  if (isWrongQuiz) {
+    html += '<button class="btn btn-primary" onclick="retryWrongBook()">🔄 再刷一遍错题</button>';
+    if (appData.wrongBook.length > 0) html += '<button class="btn btn-outline" onclick="showWrongBook()">📕 查看错题本 (' + appData.wrongBook.length + '题)</button>';
+  } else {
+    html += '<button class="btn btn-primary" onclick="retryBank(\'' + currentBankId + '\')">🔄 重新刷一遍</button>';
+    if (wrong > 0) html += '<button class="btn btn-outline" onclick="showWrongBook()">📕 查看错题本 (' + wrong + '题)</button>';
+    html += '<button class="btn btn-outline" onclick="showBank(\'' + currentBankId + '\')">📋 返回题库</button>';
+  }
+  html += '</div></div>';
+  document.getElementById('mainContent').innerHTML = html;
+  if (!isWrongQuiz) { saveData(); renderBankNav(); }
+  else { saveData(); renderBankNav(); currentView = 'wrongBook'; currentBankId = null; }
+}
+function retryBank(bankId) { showBank(bankId); }
+function addToWrongBook(question, bankName) {
+  var exists = appData.wrongBook.find(function(w){ return w.questionId === question.id; });
+  if (!exists) { appData.wrongBook.push({ id: genId(), questionId: question.id, text: question.text, options: question.options, answer: question.answer, type: question.type, sourceBankName: bankName }); }
+}
+function showWrongBook() {
+  currentView = 'wrongBook'; currentBankId = null; setActiveWrongNav();
+  if (appData.wrongBook.length === 0) {
+    document.getElementById('mainTitle').textContent = '📕 错题本';
+    document.getElementById('mainContent').innerHTML = '<div class="card"><div class="empty-state"><div class="empty-icon">🎉</div><p>错题本为空，继续保持！</p></div></div>';
+    return;
+  }
+  document.getElementById('mainTitle').textContent = '📕 错题本（' + appData.wrongBook.length + '题）';
+  var html = '<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;"><span style="font-size:14px;color:var(--text-secondary);">做错的题目都在这里，可以随时重刷</span><div style="display:flex;gap:8px;"><button class="btn btn-primary btn-sm" onclick="retryWrongBook()">🔄 重刷错题</button><button class="btn btn-danger btn-sm" onclick="clearWrongBook()">🗑 清空</button></div></div></div>';
+  appData.wrongBook.forEach(function(w, i){
+    var typeLabel = w.type === 'multiple' ? '多选' : '单选';
+    html += '<div class="wrong-item"><span style="font-weight:700;color:var(--primary-dark);font-size:16px;min-width:28px;">' + (i + 1) + '</span><div class="wrong-info"><div class="wrong-question">' + escHtml(w.text) + '</div><div class="wrong-source">' + typeLabel + ' · 正确答案：' + w.answer.split('').join('、') + ' · 来源：' + escHtml(w.sourceBankName) + '</div></div><button class="btn btn-outline btn-sm" onclick="removeWrongItem(\'' + w.id + '\')">✕</button></div>';
+  });
+  document.getElementById('mainContent').innerHTML = html;
+}
+function retryWrongBook() {
+  if (appData.wrongBook.length === 0) { toast('错题本为空'); return; }
+  var tempBank = { id: '__wrongbook__', name: '错题重刷', questions: appData.wrongBook.map(function(w){ return { id: w.questionId, text: w.text, options: w.options, answer: w.answer, type: w.type, _wrongId: w.id }; }) };
+  appData._tempWrongBank = tempBank;
+  currentBankId = '__wrongbook__'; currentQuestionIndex = 0; quizSubmitted = false; quizDone = false;
+  quizStats = { total: tempBank.questions.length, correct: 0, wrong: 0 }; lastSelectedOptions = [];
+  currentView = 'wrongBookQuiz'; document.getElementById('mainTitle').textContent = '📕 错题重刷';
+  renderQuizQuestion();
+}
+function removeWrongItem(wrongId) { appData.wrongBook = appData.wrongBook.filter(function(w){ return w.id !== wrongId; }); saveData(); renderBankNav(); showWrongBook(); toast('已从错题本移除'); }
+function clearWrongBook() {
+  document.getElementById('modalConfirmTitle').textContent = '清空错题本';
+  document.getElementById('modalConfirmMsg').textContent = '确定要清空所有错题吗？此操作不可恢复。';
+  document.getElementById('btnConfirmOk').onclick = function(){ appData.wrongBook = []; saveData(); renderBankNav(); closeModal('modalConfirm'); showWrongBook(); toast('错题本已清空'); };
+  showModal('modalConfirm');
+}
+function createBank() {
+  var nameEl = document.getElementById('inputBankName'); var name = nameEl.value.trim();
+  if (!name) { toast('请输入题库名称'); return; }
+  var bank = { id: genId(), name: name, questions: [] };
+  appData.banks.push(bank); saveData(); nameEl.value = '';
+  closeModal('modalNewBank'); renderBankNav(); showBank(bank.id);
+  toast('题库 "' + name + '" 已创建！');
+}
+var pendingDeleteBankId = null;
+function confirmDeleteBank(bankId) {
+  var bank = appData.banks.find(function(b){ return b.id === bankId; });
+  if (!bank) return; pendingDeleteBankId = bankId;
+  document.getElementById('modalConfirmTitle').textContent = '删除题库';
+  document.getElementById('modalConfirmMsg').textContent = '确定要删除题库「' + bank.name + '」吗？题库中的所有题目将被永久删除。';
+  document.getElementById('btnConfirmOk').onclick = function(){
+    appData.banks = appData.banks.filter(function(b){ return b.id !== pendingDeleteBankId; });
+    appData.wrongBook = appData.wrongBook.filter(function(w){
+      return appData.banks.some(function(b){ return b.questions.some(function(q){ return q.id === w.questionId; }); });
+    });
+    saveData(); renderBankNav(); closeModal('modalConfirm'); showWelcome(); toast('题库已删除');
+  };
+  showModal('modalConfirm');
+}
+function showEditBank(bankId) {
+  var bank = appData.banks.find(function(b){ return b.id === bankId; });
+  if (!bank) { showWelcome(); return; }
+  currentView = 'editBank'; currentBankId = bankId; setActiveNav(bankId);
+  document.getElementById('mainTitle').innerHTML = '📝 编辑题库 - ' + escHtml(bank.name) + ' <a href="javascript:void(0)" onclick="showBank(\'' + bankId + '\')" style="font-size:13px;font-weight:400;color:var(--primary);text-decoration:none;margin-left:12px;">◀ 返回刷题</a>';
+  if (bank.questions.length === 0) {
+    document.getElementById('mainContent').innerHTML = '<div class="card"><div class="empty-state"><div class="empty-icon">📭</div><p>还没有题目</p><button class="btn btn-primary" style="width:auto;margin-top:12px;" onclick="showImport()">📥 导入题目</button></div></div>';
+    return;
+  }
+  var html = '<div class="card" style="margin-bottom:8px;"><span style="color:var(--text-secondary);font-size:13px;">共 ' + bank.questions.length + ' 道题目</span></div>';
+  bank.questions.forEach(function(q, i){
+    html += '<div class="card" id="editCard_' + i + '"><div class="question-number">第 ' + (i+1) + ' 题 <span class="question-type-badge ' + (q.type==='multiple'?'multiple':'single') + '">' + (q.type==='multiple'?'多选题':'单选题') + '</span></div>';
+    html += '<div id="editView_' + i + '"><div class="question-text" style="margin-bottom:12px;">' + escHtml(q.text) + '</div>';
+    q.options.forEach(function(o){ html += '<div style="padding:4px 0;font-size:14px;"><span style="font-weight:700;margin-right:8px;color:var(--primary-dark);">' + o.label + '.</span>' + escHtml(o.text) + '</div>'; });
+    html += '<div style="margin-top:8px;font-size:13px;color:var(--correct);font-weight:600;">✅ 正确答案：' + q.answer.split('').join('、') + '</div>';
+    html += '<div style="margin-top:12px;display:flex;gap:8px;"><button class="btn btn-outline btn-sm" onclick="startEditQuestion(\'' + bankId + '\', ' + i + ')">✏️ 编辑</button><button class="btn btn-danger btn-sm" onclick="deleteQuestion(\'' + bankId + '\', ' + i + ')">🗑 删除</button></div></div>';
+    html += '<div id="editForm_' + i + '" style="display:none;"></div></div>';
+  });
+  document.getElementById('mainContent').innerHTML = html;
+}
+
+function startEditQuestion(bankId, qIndex) {
+  var bank = appData.banks.find(function(b){ return b.id === bankId; });
+  if (!bank || qIndex >= bank.questions.length) return;
+  var q = bank.questions[qIndex];
+  document.getElementById('editView_' + qIndex).style.display = 'none';
+  var formEl = document.getElementById('editForm_' + qIndex);
+  formEl.style.display = 'block';
+  var formHtml = '<div style="margin-bottom:12px;"><label style="font-size:13px;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:4px;">题目类型</label><select id="editType_' + qIndex + '" style="padding:8px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;width:200px;"><option value="single"' + (q.type==='single'?' selected':'') + '>单选题</option><option value="multiple"' + (q.type==='multiple'?' selected':'') + '>多选题</option></select></div>';
+  formHtml += '<div style="margin-bottom:12px;"><label style="font-size:13px;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:4px;">题目内容</label><input type="text" id="editStem_' + qIndex + '" value="' + escHtml(q.text).replace(/"/g, '&quot;') + '" style="width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-family:inherit;"></div>';
+  formHtml += '<label style="font-size:13px;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:4px;">选项</label><div id="editOptions_' + qIndex + '">';
+  var labels = 'ABCDEFGH';
+  q.options.forEach(function(o, oi){
+    formHtml += '<div class="option-row" style="margin-bottom:6px;"><span style="width:28px;font-weight:700;">' + o.label + '</span><input type="text" value="' + escHtml(o.text).replace(/"/g, '&quot;') + '" data-label="' + o.label + '" style="flex:1;"></div>';
+  });
+  formHtml += '</div><button class="btn btn-outline btn-sm" style="width:auto;margin-top:4px;margin-bottom:12px;" onclick="addEditOption(' + qIndex + ')">+ 添加选项</button>';
+  formHtml += '<div style="margin-bottom:12px;"><label style="font-size:13px;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:4px;">正确答案（如：B 或 ACD）</label><input type="text" id="editAnswer_' + qIndex + '" value="' + q.answer + '"></div>';
+  formHtml += '<div style="display:flex;gap:8px;"><button class="btn btn-primary btn-sm" onclick="saveEditQuestion(\'' + bankId + '\', ' + qIndex + ')" style="width:auto;">💾 保存</button><button class="btn btn-outline btn-sm" onclick="cancelEditQuestion(\'' + bankId + '\', ' + qIndex + ')" style="width:auto;">取消</button></div>';
+  formEl.innerHTML = formHtml;
+}
+
+function addEditOption(qIndex) {
+  var container = document.getElementById('editOptions_' + qIndex);
+  var labels = 'ABCDEFGH'; var idx = container.children.length;
+  if (idx >= 8) { toast('最多支持8个选项'); return; }
+  var div = document.createElement('div'); div.className = 'option-row';
+  div.style.marginBottom = '6px';
+  div.innerHTML = '<span style="width:28px;font-weight:700;">' + labels[idx] + '</span><input type="text" data-label="' + labels[idx] + '" placeholder="选项' + labels[idx] + '内容" style="flex:1;">';
+  container.appendChild(div);
+}
+
+function saveEditQuestion(bankId, qIndex) {
+  var bank = appData.banks.find(function(b){ return b.id === bankId; });
+  if (!bank || qIndex >= bank.questions.length) return;
+  var q = bank.questions[qIndex];
+  var newType = document.getElementById('editType_' + qIndex).value;
+  var newStem = document.getElementById('editStem_' + qIndex).value.trim();
+  var newAnswerRaw = document.getElementById('editAnswer_' + qIndex).value.trim().toUpperCase().replace(/\s/g, '');
+  var optionInputs = document.querySelectorAll('#editOptions_' + qIndex + ' input');
+  var labels = 'ABCDEFGH';
+  var newOptions = [];
+  optionInputs.forEach(function(inp, i){
+    var text = inp.value.trim();
+    if (text) newOptions.push({ label: labels[i], text: text });
+  });
+  if (!newStem) { toast('请输入题目内容'); return; }
+  if (newOptions.length < 2) { toast('请至少保留两个选项'); return; }
+  if (!newAnswerRaw) { toast('请输入正确答案'); return; }
+  var validLabels = newOptions.map(function(o){ return o.label; });
+  for (var i = 0; i < newAnswerRaw.length; i++) {
+    if (validLabels.indexOf(newAnswerRaw[i]) === -1) { toast('答案 "' + newAnswerRaw[i] + '" 不在有效选项中'); return; }
+  }
+  var newAnswer = newAnswerRaw.split('').sort().join('');
+  if (newType === 'single' && newAnswer.length > 1) { toast('单选题答案只能有一个字母'); return; }
+  q.text = newStem;
+  q.options = newOptions;
+  q.answer = newAnswer;
+  q.type = newAnswer.length > 1 ? 'multiple' : 'single';
+  saveData(); renderBankNav();
+  toast('题目已保存！');
+  showEditBank(bankId);
+}
+
+function cancelEditQuestion(bankId, qIndex) {
+  showEditBank(bankId);
+}
+
+function deleteQuestion(bankId, qIndex) {
+  var bank = appData.banks.find(function(b){ return b.id === bankId; });
+  if (!bank || qIndex >= bank.questions.length) return;
+  document.getElementById('modalConfirmTitle').textContent = '删除题目';
+  document.getElementById('modalConfirmMsg').textContent = '确定要删除第 ' + (qIndex+1) + ' 题吗？此操作不可恢复。';
+  document.getElementById('btnConfirmOk').onclick = function(){
+    var removedQ = bank.questions[qIndex];
+    bank.questions.splice(qIndex, 1);
+    appData.wrongBook = appData.wrongBook.filter(function(w){ return w.questionId !== removedQ.id; });
+    saveData(); renderBankNav(); closeModal('modalConfirm');
+    if (bank.questions.length === 0) { showBank(bankId); }
+    else { showEditBank(bankId); }
+    toast('题目已删除');
+  };
+  showModal('modalConfirm');
+}
+
+
+// ===== PWA: 安装提示 =====
+var deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', function(e){
+  e.preventDefault(); deferredPrompt = e;
+  var installBtn = document.getElementById('pwaInstallBtn');
+  if (installBtn) installBtn.style.display = 'inline-flex';
+  
+});
+window.addEventListener('appinstalled', function(){
+  deferredPrompt = null;
+  var installBtn = document.getElementById('pwaInstallBtn');
+  if (installBtn) installBtn.style.display = 'none';
+  
+  toast('✅ 马上刷已安装！');
+});
+function pwaInstall() {
+  if (window.matchMedia('(display-mode: standalone)').matches) {
+    toast('✅ 已经安装过了！');
+    return;
+  }
+  
+  // Try browser native install prompt
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(function(r){
+      deferredPrompt = null;
+      if (r.outcome === 'accepted') toast('✅ 正在安装...');
+    });
+    return;
+  }
+  
+  // Show install guide as a popup
+  var isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  var isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  var msg = '';
+  if (isIOS) {
+    msg = '<h3>📱 iPhone/iPad 安装方法</h3><p>点击浏览器底部 <b>分享按钮</b>（方框+箭头）</p><p>然后选择 <b>「添加到主屏幕」</b></p><p style="color:var(--text-secondary);font-size:13px;">添加后桌面会出现"马上刷"图标</p>';
+  } else if (isMobile) {
+    msg = '<h3>📱 Android 安装方法</h3><p>点击浏览器右上角菜单 <b>⋮</b></p><p>选择 <b>「安装应用」</b>或<b>「添加到主屏幕」</b></p><p style="color:var(--text-secondary);font-size:13px;">如果没有这个选项，试试用 Chrome 浏览器打开</p>';
+  } else {
+    msg = '<h3>💻 电脑安装方法</h3><p>看浏览器地址栏最右侧，有一个 <b>📲 安装图标</b></p><p>点击它 → 选择<b>「安装」</b></p><p style="color:var(--text-secondary);font-size:13px;">如果没有图标，点浏览器右上角 ⋮ → 「安装马上刷」</p>';
+  }
+  document.getElementById('modalConfirmTitle').innerHTML = '📲 安装马上刷';
+  document.getElementById('modalConfirmMsg').innerHTML = msg;
+  document.getElementById('btnConfirmOk').textContent = '知道了';
+  document.getElementById('btnConfirmOk').onclick = function(){ closeModal('modalConfirm'); };
+  document.getElementById('btnConfirmOk').className = 'btn btn-primary';
+  showModal('modalConfirm');
+}
+
+// ===== PWA: 注册 Service Worker =====
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+
+
+function init() { renderBankNav(); if (appData.banks.length > 0) showBank(appData.banks[0].id); else showWelcome(); }
+init();
+</script>
+</body>
+</html>

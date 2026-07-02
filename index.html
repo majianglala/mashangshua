@@ -553,7 +553,7 @@ function saveEditQuestion(bankId, qIndex) {
   var q = bank.questions[qIndex];
   var newType = document.getElementById('editType_' + qIndex).value;
   var newStem = document.getElementById('editStem_' + qIndex).value.trim();
-  var newAnswerRaw = document.getElementById('editAnswer_' + qIndex).value.trim().toUpperCase().replace(/s/g, '');
+  var newAnswerRaw = document.getElementById('editAnswer_' + qIndex).value.trim().toUpperCase().replace(/\s/g, '');
   var optionInputs = document.querySelectorAll('#editOptions_' + qIndex + ' input');
   var labels = 'ABCDEFGH';
   var newOptions = [];
