@@ -618,31 +618,37 @@ window.addEventListener('appinstalled', function(){
 });
 function pwaInstall() {
   if (window.matchMedia('(display-mode: standalone)').matches) {
-    toast('✅ 你已经安装过了！关闭此窗口，在桌面/主屏幕找到"马上刷"图标打开即可');
+    toast('✅ 已经安装过了！');
     return;
   }
+  
+  // Try browser native install prompt
   if (deferredPrompt) {
     deferredPrompt.prompt();
     deferredPrompt.userChoice.then(function(r){
       deferredPrompt = null;
-      if (r.outcome === 'accepted') {
-        toast('✅ 正在安装...');
-      }
+      if (r.outcome === 'accepted') toast('✅ 正在安装...');
     });
     return;
   }
-  // Fallback: show detailed instructions
+  
+  // Show install guide as a popup
   var isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-  if (isMobile) {
-    var isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-    if (isIOS) {
-      toast('📱 iOS: 点击浏览器底部「分享」按钮 → 选择「添加到主屏幕」');
-    } else {
-      toast('📱 Android: 点击浏览器菜单 ⋮ → 选择「安装应用」或「添加到主屏幕」');
-    }
+  var isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  var msg = '';
+  if (isIOS) {
+    msg = '<h3>📱 iPhone/iPad 安装方法</h3><p>点击浏览器底部 <b>分享按钮</b>（方框+箭头）</p><p>然后选择 <b>「添加到主屏幕」</b></p><p style="color:var(--text-secondary);font-size:13px;">添加后桌面会出现"马上刷"图标</p>';
+  } else if (isMobile) {
+    msg = '<h3>📱 Android 安装方法</h3><p>点击浏览器右上角菜单 <b>⋮</b></p><p>选择 <b>「安装应用」</b>或<b>「添加到主屏幕」</b></p><p style="color:var(--text-secondary);font-size:13px;">如果没有这个选项，试试用 Chrome 浏览器打开</p>';
   } else {
-    toast('💻 电脑: 点击浏览器地址栏右侧的安装图标 📲，或菜单 → 「安装马上刷」');
+    msg = '<h3>💻 电脑安装方法</h3><p>看浏览器地址栏最右侧，有一个 <b>📲 安装图标</b></p><p>点击它 → 选择<b>「安装」</b></p><p style="color:var(--text-secondary);font-size:13px;">如果没有图标，点浏览器右上角 ⋮ → 「安装马上刷」</p>';
   }
+  document.getElementById('modalConfirmTitle').innerHTML = '📲 安装马上刷';
+  document.getElementById('modalConfirmMsg').innerHTML = msg;
+  document.getElementById('btnConfirmOk').textContent = '知道了';
+  document.getElementById('btnConfirmOk').onclick = function(){ closeModal('modalConfirm'); };
+  document.getElementById('btnConfirmOk').className = 'btn btn-primary';
+  showModal('modalConfirm');
 }
 
 // ===== PWA: 注册 Service Worker =====
